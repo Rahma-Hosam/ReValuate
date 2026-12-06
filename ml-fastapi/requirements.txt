@@ -1,5 +1,6 @@
 fastapi
 uvicorn
+gradio
 scikit-learn
 category-encoders
 pandas
