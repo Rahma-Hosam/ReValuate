@@ -1,0 +1,7 @@
+fastapi
+uvicorn
+scikit-learn
+category-encoders
+pandas
+numpy
+joblib
