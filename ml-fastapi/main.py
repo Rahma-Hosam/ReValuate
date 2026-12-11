@@ -1,10 +1,20 @@
 import joblib
 import pandas as pd
-from typing import List, Optional
+from typing import List
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 app = FastAPI(title="ReValuate Clothing Price & Usage API")
+
+# Allow your backend/frontend to call the API without CORS blocks
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 # Load both model + preprocessor bundles once at startup
 price_bundle = joblib.load("price_bundle.joblib")
@@ -16,44 +26,42 @@ BINARY_COLS = ['season', 'pattern', 'material', 'trend', 'category', 'brand', 't
 OTHER_COLS = ['condition', 'pilling', 'styleholes']
 NUM_COLS = ['condition', 'pilling', 'stains', 'smell', 'size', 'holes']
 
-# Schema matching the 16 features in your notebook
+# All 16 features from your notebook explicitly required (no silent defaults)
 class GarmentInput(BaseModel):
-    cut: Optional[List[str]] = Field(default=None, example=["Regular", "C-collar"])
-    stains: Optional[str] = Field(default="No Stains", example="Minor")
-    smell: Optional[str] = Field(default="No Smell", example="No Smell")
-    season: Optional[str] = Field(default=None, example="All")
+    cut: List[str] = Field(..., min_length=1, example=["Regular", "C-collar"])
+    stains: str = Field(..., example="No Stains")
+    smell: str = Field(..., example="No Smell")
+    season: str = Field(..., example="All")
     condition: int = Field(..., ge=1, le=5, example=4)
-    pattern: Optional[str] = Field(default="No Pattern", example="Floral Print")
-    material: Optional[str] = Field(default="Other", example="100% Cotton")
+    pattern: str = Field(..., example="No Pattern")
+    material: str = Field(..., example="100% Cotton")
     pilling: int = Field(..., ge=1, le=5, example=5)
-    size: Optional[str] = Field(default=None, example="M")
-    holes: Optional[str] = Field(default="No Holes", example="No Holes")
-    colors: Optional[List[str]] = Field(default=["Other"], example=["Black", "White"])
-    trend: Optional[str] = Field(default="No Trend", example="No Trend")
+    size: str = Field(..., example="M")
+    holes: str = Field(..., example="No Holes")
+    colors: List[str] = Field(..., min_length=1, example=["Black", "White"])
+    trend: str = Field(..., example="No Trend")
     category: str = Field(..., example="Ladies")
-    brand: Optional[str] = Field(default="Other", example="H&M")
+    brand: str = Field(..., example="H&M")
     type: str = Field(..., example="Top")
-    styleholes: bool = Field(default=False, example=False)
+    styleholes: bool = Field(..., example=False)
 
 def preprocess_input(data: GarmentInput, bundle: dict) -> pd.DataFrame:
-    defaults = bundle["defaults"]
+    # Normalize text casing to match notebook categories without replacing missing values
+    cut_val = sorted([c.strip().title() for c in data.cut])
+    colors_val = sorted([c.strip().title() for c in data.colors])
 
-    # Normalize inputs to match notebook training categories
-    cut_val = sorted([c.title() for c in data.cut]) if data.cut else defaults["cut"]
-    colors_val = sorted([c.title() for c in data.colors]) if data.colors else ["Other"]
+    stains_clean = data.stains.strip().lower()
+    stains_val = "No Stains" if stains_clean in ("no", "none", "no stains") else stains_clean.title()
 
-    stains_val = (data.stains or "no stains").strip().lower()
-    stains_val = "No Stains" if stains_val in ("no", "none", "no stains") else stains_val.title()
-
-    smell_val = (data.smell or "No Smell").strip().title()
-    holes_val = (data.holes or "No Holes").strip().title()
-    season_val = (data.season or defaults["season"]).strip().title()
-    size_val = (data.size or defaults["size"]).strip().upper()
-    pattern_val = (data.pattern or "No Pattern").strip().title()
-    material_val = (data.material or "Other").strip().title()
-    trend_val = (data.trend or "No Trend").strip().title()
+    smell_val = data.smell.strip().title()
+    holes_val = data.holes.strip().title()
+    season_val = data.season.strip().title()
+    size_val = data.size.strip().upper()
+    pattern_val = data.pattern.strip().title()
+    material_val = data.material.strip().title()
+    trend_val = data.trend.strip().title()
     category_val = "Ladies" if data.category.strip().title() == "Ladys" else data.category.strip().title()
-    brand_val = (data.brand or "Other").strip().title()
+    brand_val = data.brand.strip().title()
     type_val = data.type.strip().title()
 
     row = pd.DataFrame([{
@@ -84,7 +92,6 @@ def preprocess_input(data: GarmentInput, bundle: dict) -> pd.DataFrame:
     mlb_dfs = []
     for col, val in [("cut", [cut_val]), ("colors", [colors_val])]:
         mlb = bundle["mlbs"][col]
-        # Filter out unseen labels not present during training
         known_val = [[item for item in val[0] if item in mlb.classes_]]
         enc = mlb.transform(known_val)
         col_names = [f"{col}_{cls}" for cls in mlb.classes_]
