@@ -37,4 +37,4 @@ Estimates a resale price range for garments eligible for resale, based on their 
 * **Rahma Hosam** – Machine Learning
 * **Rahma AbdElaleem** – UI/UX
 * **Engi Alaa** – Backend
-* **Rahma Elnady** – Frontend
+* **Rahma AbdElraheem** – Frontend
