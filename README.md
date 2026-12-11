@@ -1,24 +1,38 @@
-# ReValuate ♻️👕
+# ReValuate
 
-**ReValuate** is a smart digital thrift store application designed to automate the sorting and pricing of second-hand clothing. By allowing sellers to input details about their used garments before submitting them, the platform eliminates slow manual inspections, reduces subjective pricing errors, and sets clear financial expectations upfront. Built to combat textile waste, ReValuate aims to achieve sustainable garment sorting and transparent online reselling.
+**ReValuate** is a digital thrift marketplace that helps sellers evaluate and price second-hand clothing. It combines machine-learning predictions with a frontend for product evaluation and resale.
 
----
+## Frontend
 
-## 🧠 Machine Learning Architecture
+This React application is built with Vite.
 
-The core engine of ReValuete relies on a dual-prediction machine learning pipeline trained on second-hand garment attributes (such as material composition, brand value, wear, and pilling):
+```bash
+npm install
+npm run dev
+```
 
-### 1. Circular Economy Pathway Classifier
-* **What it does:** Evaluates the physical condition and wear-and-tear of the submitted clothing item to automate textile sorting.
-* **What it predicts:** Routes the garment into its optimal circular economy pathway such as **Reuse**, **Export**, or **Recycle** ensuring heavily degraded items are filtered into recycling loops rather than rejected unexpectedly at the storefront.
+Set `VITE_API_BASE_URL` in your local `.env` file to the HTTPS URL of the API before connecting to a backend. The `.env` file is ignored by Git. Development-only mock authentication and demo data can be enabled with `VITE_ENABLE_DEV_AUTH_MOCK=true` and `VITE_ENABLE_DEMO_DATA=true`.
 
-### 2.Resale Price Estimator
-* **What it does:** Appraises viable garments based on their predicted pathway, brand value, fabric quality, and overall condition.
-* **What it predicts:** Outputs a fair, estimated **Resale Price Range** for items eligible for resale (or defaults to **$0** if the item is routed strictly for recycling), giving sellers instant pricing transparency.
+Run the frontend checks with:
 
----
+```bash
+npm run build
+npm run lint
+```
 
-## 👥 Team Roles
+## Machine-learning architecture
+
+The core engine uses a dual-prediction machine-learning pipeline trained on second-hand garment attributes such as material composition, brand value, wear, and pilling.
+
+### Circular-economy pathway classifier
+
+Evaluates a garment's condition and routes it to an appropriate circular-economy pathway, such as **Reuse**, **Export**, or **Recycle**.
+
+### Resale price estimator
+
+Estimates a resale price range for garments eligible for resale, based on their predicted pathway, brand value, fabric quality, and condition. Items routed strictly for recycling default to **$0**.
+
+## Team
 
 * **Rahma Hosam** – Machine Learning
 * **Rahma AbdElaleem** – UI/UX
